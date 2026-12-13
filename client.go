@@ -30,7 +30,7 @@ import (
 
 const (
 	// Version is the SDK version sent in the User-Agent header.
-	Version = "0.1.0"
+	Version = "0.2.0"
 	// DefaultBaseURL is the production WikiVectors API origin.
 	DefaultBaseURL = "https://wikivectors.com"
 	// DefaultTimeout is the default per-request timeout.

@@ -6,6 +6,7 @@ Search current English Wikipedia by meaning, get short cited answers, fact-check
 
 - **Zero dependencies** (Go 1.22+ standard library only)
 - **Full API coverage** (`Search`, `Answer`, `Checks`, `Pages`, `Page`, `Facts`, `Tables`, `TableCSV`, `Identify`, `Similar`, `Titles`, `Changes`, `Watch`, `Watches`, `DeleteWatch`, `VerifyWebhookSignature`, `RequestKey`)
+- **Built-in agent tools** (`github.com/wikivectors/wikivectors-go/tools`) for OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini
 - **Safe automatic retries** on transient `rate_limited`, `search_unavailable`, `unavailable` (502/503), and `cannot_connect` errors (calls that never ran, so never double-charged)
 - **Free tier:** 1,000 searches a month, no card ([get a key](https://wikivectors.com/account)), then $2 per 1,000 prepaid
 
@@ -123,6 +124,37 @@ watch, err := wv.Watch(ctx, wikivectors.WatchRequest{
 // Inside your HTTP webhook handler:
 err = wikivectors.VerifyWebhookSignature(watch.Watch.Secret, r.Header.Get("X-WikiVectors-Signature"), rawBody, time.Now(), 5*time.Minute)
 ```
+
+## Agent tools (OpenAI, Anthropic, and Google Gemini)
+
+`github.com/wikivectors/wikivectors-go/tools` (v0.2.0+, zero extra dependencies) gives your LLM agent five ready Wikipedia tools (`search_wikipedia`, `get_wikipedia_pages`, `answer_wikipedia_question`, `check_wikipedia_claims`, `get_wikipedia_page_facts`) plus `Call` and `CallJSON` runners:
+
+```go
+import (
+	wikivectors "github.com/wikivectors/wikivectors-go"
+	"github.com/wikivectors/wikivectors-go/tools"
+)
+
+wv, err := wikivectors.New("") // reads WIKIVECTORS_KEY
+tl, err := tools.New(wv, tools.WithLimit(3)) // optional tools.WithOnly("search_wikipedia", ...)
+
+// OpenAI Chat Completions (also OpenRouter, Groq, Ollama, LM Studio):
+//   req.Tools = tl.OpenAIChat()
+//   content, err := tl.CallJSON(ctx, toolCall.Function.Name, toolCall.Function.Arguments)
+//
+// OpenAI Responses API:
+//   req.Tools = tl.OpenAIResponses()
+//
+// Anthropic Messages API:
+//   req.Tools = tl.Anthropic()
+//   content, err := tl.CallJSON(ctx, block.Name, block.Input)
+//
+// Google Gemini (google.golang.org/genai or Gemini REST API):
+//   req.Tools = tl.Gemini()
+//   result, err := tl.Call(ctx, fnCall.Name, fnCall.Args)
+```
+
+Runnable single-file Go agent example (OpenAI, Ollama, Groq, OpenRouter, Anthropic, or Gemini): [go-tool-calling-agent](https://github.com/wikivectors/examples/tree/main/go-tool-calling-agent).
 
 ## Errors, retries, and quota
 
