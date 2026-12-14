@@ -6,7 +6,7 @@ Search current English Wikipedia by meaning, get short cited answers, fact-check
 
 - **Zero dependencies** (Go 1.22+ standard library only)
 - **Full API coverage** (`Search`, `Answer`, `Checks`, `Pages`, `Page`, `Facts`, `Tables`, `TableCSV`, `Identify`, `Similar`, `Titles`, `Changes`, `Watch`, `Watches`, `DeleteWatch`, `VerifyWebhookSignature`, `RequestKey`)
-- **Built-in agent tools** (`github.com/wikivectors/wikivectors-go/tools`) for OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini
+- **Built-in agent tools** (`github.com/wikivectors/wikivectors-go/tools`) for OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini, plus zero-dependency **LangChainGo** tools (`github.com/wikivectors/wikivectors-go/langchaingo`)
 - **Safe automatic retries** on transient `rate_limited`, `search_unavailable`, `unavailable` (502/503), and `cannot_connect` errors (calls that never ran, so never double-charged)
 - **Free tier:** 1,000 searches a month, no card ([get a key](https://wikivectors.com/account)), then $2 per 1,000 prepaid
 
@@ -155,6 +155,31 @@ tl, err := tools.New(wv, tools.WithLimit(3)) // optional tools.WithOnly("search_
 ```
 
 Runnable single-file Go agent example (OpenAI, Ollama, Groq, OpenRouter, Anthropic, or Gemini): [go-tool-calling-agent](https://github.com/wikivectors/examples/tree/main/go-tool-calling-agent).
+
+## LangChainGo agent tools
+
+`github.com/wikivectors/wikivectors-go/langchaingo` (v0.3.0+, zero extra dependencies) provides all five WikiVectors agent tools implementing `github.com/tmc/langchaingo/tools.Tool` (`Name`, `Description`, `Call`). Each tool accepts plain text or JSON input, so it works out of the box with both `OpenAIFunctionsAgent` and `OneShotAgent` (ReAct):
+
+```go
+import (
+	"github.com/tmc/langchaingo/agents"
+	"github.com/tmc/langchaingo/chains"
+	"github.com/tmc/langchaingo/llms/openai"
+	lctools "github.com/tmc/langchaingo/tools"
+	wikivectors "github.com/wikivectors/wikivectors-go"
+	wvlc "github.com/wikivectors/wikivectors-go/langchaingo"
+)
+
+wv, err := wikivectors.New("") // reads WIKIVECTORS_KEY
+agentTools, err := wvlc.NewToolsFor[lctools.Tool](wv, wvlc.WithLimit(3))
+
+llm, err := openai.New()
+agent := agents.NewOpenAIFunctionsAgent(llm, agentTools)
+executor := agents.NewExecutor(agent)
+answer, err := chains.Run(ctx, executor, "Who won the 2026 FIFA World Cup?")
+```
+
+Runnable LangChainGo example (OpenAI, Ollama, Groq, OpenRouter): [go-langchaingo-agent](https://github.com/wikivectors/examples/tree/main/go-langchaingo-agent).
 
 ## Errors, retries, and quota
 
