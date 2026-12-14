@@ -6,7 +6,7 @@ Search current English Wikipedia by meaning, get short cited answers, fact-check
 
 - **Zero dependencies** (Go 1.22+ standard library only)
 - **Full API coverage** (`Search`, `Answer`, `Checks`, `Pages`, `Page`, `Facts`, `Tables`, `TableCSV`, `Identify`, `Similar`, `Titles`, `Changes`, `Watch`, `Watches`, `DeleteWatch`, `VerifyWebhookSignature`, `RequestKey`)
-- **Built-in agent tools** (`github.com/wikivectors/wikivectors-go/tools`) for OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini, zero-dependency **LangChainGo** tools (`github.com/wikivectors/wikivectors-go/langchaingo`), and separate Go submodules for **Google ADK for Go** (`github.com/wikivectors/wikivectors-go/adk`) and **CloudWeGo Eino** (`github.com/wikivectors/wikivectors-go/eino`)
+- **Built-in agent tools** (`github.com/wikivectors/wikivectors-go/tools`) for OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini, zero-dependency **LangChainGo** tools (`github.com/wikivectors/wikivectors-go/langchaingo`), and separate Go submodules for **Google ADK for Go** (`github.com/wikivectors/wikivectors-go/adk`), **CloudWeGo Eino** (`github.com/wikivectors/wikivectors-go/eino`), and **Firebase Genkit for Go** (`github.com/wikivectors/wikivectors-go/genkit`)
 - **Safe automatic retries** on transient `rate_limited`, `search_unavailable`, `unavailable` (502/503), and `cannot_connect` errors (calls that never ran, so never double-charged)
 - **Free tier:** 1,000 searches a month, no card ([get a key](https://wikivectors.com/account)), then $2 per 1,000 prepaid
 
@@ -247,6 +247,45 @@ ag, err := react.NewAgent(ctx, &react.AgentConfig{
 You can also use `wveino.NewInvokableTools`, single constructors (`wveino.NewSearchTool`, `wveino.NewPagesTool`, `wveino.NewAnswerTool`, `wveino.NewChecksTool`, `wveino.NewFactsTool`), `wveino.WithOnly(...)`, or retriever filters (`wveino.WithMinMatch`, `wveino.WithMaxAgeDays`, `wveino.WithScoreThreshold`, and call-time `retriever.WithTopK` / `retriever.WithScoreThreshold`).
 
 Runnable CloudWeGo Eino example (ReAct agent with OpenAI, Ollama, Groq, or OpenRouter, plus `--retrieve` RAG mode with no LLM needed): [go-eino-agent](https://github.com/wikivectors/examples/tree/main/go-eino-agent).
+
+## Firebase Genkit for Go plugin, retriever, and agent tools
+
+`github.com/wikivectors/wikivectors-go/genkit` (`genkit/v0.1.0+`, separate Go submodule on Go 1.25+ so the core client stays zero-dependency) provides a Firebase Genkit `api.Plugin`, a `wikivectors/wikipedia` `ai.RetrieverAction`, and all five Wikipedia agent tools for [`github.com/firebase/genkit/go`](https://github.com/firebase/genkit):
+
+```bash
+go get github.com/wikivectors/wikivectors-go/genkit
+```
+
+```go
+import (
+	"github.com/firebase/genkit/go/ai"
+	"github.com/firebase/genkit/go/genkit"
+	wvgenkit "github.com/wikivectors/wikivectors-go/genkit"
+)
+
+// Register the wikivectors/wikipedia retriever and all five Wikipedia agent tools:
+g := genkit.Init(ctx, genkit.WithPlugins(
+	&wvgenkit.Plugin{K: 5, Limit: 5}, // reads WIKIVECTORS_KEY
+))
+
+// Retrieve current English Wikipedia paragraphs with citations:
+retResp, err := genkit.Retrieve(ctx, g,
+	ai.WithRetriever(wvgenkit.RetrieverRef(nil)),
+	ai.WithTextDocs("Who won the 2026 FIFA World Cup?"),
+	ai.WithConfig(&wvgenkit.RetrieverConfig{K: 3}),
+)
+
+// Or let any Genkit model call all five Wikipedia agent tools:
+resp, err := genkit.Generate(ctx, g,
+	ai.WithModel(model),
+	ai.WithPrompt("Who won the 2026 FIFA World Cup?"),
+	ai.WithTools(wvgenkit.ToolRefs()...),
+)
+```
+
+You can also pass standalone tools directly without the plugin (`wvgenkit.NewTools`, `wvgenkit.NewToolActions`, or single constructors `wvgenkit.NewSearchTool`, `wvgenkit.NewPagesTool`, `wvgenkit.NewAnswerTool`, `wvgenkit.NewChecksTool`, `wvgenkit.NewFactsTool`), register on an existing Genkit instance (`wvgenkit.DefineRetriever`, `wvgenkit.DefineTools`), or filter tools with `wvgenkit.WithOnly(...)`.
+
+Runnable Firebase Genkit for Go example (Google Gemini, OpenAI, Ollama, Groq, or OpenRouter, plus `--retrieve` RAG mode with no LLM needed): [go-genkit-agent](https://github.com/wikivectors/examples/tree/main/go-genkit-agent).
 
 ## Errors, retries, and quota
 
