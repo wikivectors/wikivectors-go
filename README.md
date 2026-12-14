@@ -6,7 +6,7 @@ Search current English Wikipedia by meaning, get short cited answers, fact-check
 
 - **Zero dependencies** (Go 1.22+ standard library only)
 - **Full API coverage** (`Search`, `Answer`, `Checks`, `Pages`, `Page`, `Facts`, `Tables`, `TableCSV`, `Identify`, `Similar`, `Titles`, `Changes`, `Watch`, `Watches`, `DeleteWatch`, `VerifyWebhookSignature`, `RequestKey`)
-- **Built-in agent tools** (`github.com/wikivectors/wikivectors-go/tools`) for OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini, zero-dependency **LangChainGo** tools (`github.com/wikivectors/wikivectors-go/langchaingo`), and a separate **Google ADK for Go** submodule (`github.com/wikivectors/wikivectors-go/adk`)
+- **Built-in agent tools** (`github.com/wikivectors/wikivectors-go/tools`) for OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini, zero-dependency **LangChainGo** tools (`github.com/wikivectors/wikivectors-go/langchaingo`), and separate Go submodules for **Google ADK for Go** (`github.com/wikivectors/wikivectors-go/adk`) and **CloudWeGo Eino** (`github.com/wikivectors/wikivectors-go/eino`)
 - **Safe automatic retries** on transient `rate_limited`, `search_unavailable`, `unavailable` (502/503), and `cannot_connect` errors (calls that never ran, so never double-charged)
 - **Free tier:** 1,000 searches a month, no card ([get a key](https://wikivectors.com/account)), then $2 per 1,000 prepaid
 
@@ -212,6 +212,41 @@ agent, err := llmagent.New(llmagent.Config{
 You can also pass individual tools (`wvadk.NewTools`, `wvadk.NewSearchTool`, `wvadk.NewPagesTool`, `wvadk.NewAnswerTool`, `wvadk.NewChecksTool`, `wvadk.NewFactsTool`), filter with `wvadk.WithOnly(...)`, or enable ADK human-in-the-loop approval with `wvadk.WithRequireConfirmation(true)`.
 
 Runnable Google ADK for Go example (Gemini natively, or OpenAI, Ollama, Groq, OpenRouter via `openaimodel`): [go-google-adk-agent](https://github.com/wikivectors/examples/tree/main/go-google-adk-agent).
+
+## CloudWeGo Eino retriever and agent tools
+
+`github.com/wikivectors/wikivectors-go/eino` (`eino/v0.1.0+`, separate Go submodule on Go 1.22+ so the core client stays zero-dependency) provides both a CloudWeGo Eino `retriever.Retriever` and all five Wikipedia `tool.InvokableTool` functions for [`github.com/cloudwego/eino`](https://github.com/cloudwego/eino):
+
+```bash
+go get github.com/wikivectors/wikivectors-go/eino
+```
+
+```go
+import (
+	"github.com/cloudwego/eino/components/retriever"
+	"github.com/cloudwego/eino/compose"
+	"github.com/cloudwego/eino/flow/agent/react"
+	wikivectors "github.com/wikivectors/wikivectors-go"
+	wveino "github.com/wikivectors/wikivectors-go/eino"
+)
+
+wv, err := wikivectors.New("") // reads WIKIVECTORS_KEY
+
+// RAG Retriever (works standalone or inside compose.Graph via AddRetrieverNode):
+ret, err := wveino.NewRetriever(wv, wveino.WithTopK(5))
+docs, err := ret.Retrieve(ctx, "Who won the 2026 FIFA World Cup?", retriever.WithTopK(3))
+
+// Five Wikipedia agent tools for compose.ToolsNode and react.NewAgent:
+agentTools, err := wveino.NewTools(wv, wveino.WithLimit(3))
+ag, err := react.NewAgent(ctx, &react.AgentConfig{
+	ToolCallingModel: chatModel,
+	ToolsConfig:      compose.ToolsNodeConfig{Tools: agentTools},
+})
+```
+
+You can also use `wveino.NewInvokableTools`, single constructors (`wveino.NewSearchTool`, `wveino.NewPagesTool`, `wveino.NewAnswerTool`, `wveino.NewChecksTool`, `wveino.NewFactsTool`), `wveino.WithOnly(...)`, or retriever filters (`wveino.WithMinMatch`, `wveino.WithMaxAgeDays`, `wveino.WithScoreThreshold`, and call-time `retriever.WithTopK` / `retriever.WithScoreThreshold`).
+
+Runnable CloudWeGo Eino example (ReAct agent with OpenAI, Ollama, Groq, or OpenRouter, plus `--retrieve` RAG mode with no LLM needed): [go-eino-agent](https://github.com/wikivectors/examples/tree/main/go-eino-agent).
 
 ## Errors, retries, and quota
 
