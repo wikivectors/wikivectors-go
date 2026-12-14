@@ -6,7 +6,7 @@ Search current English Wikipedia by meaning, get short cited answers, fact-check
 
 - **Zero dependencies** (Go 1.22+ standard library only)
 - **Full API coverage** (`Search`, `Answer`, `Checks`, `Pages`, `Page`, `Facts`, `Tables`, `TableCSV`, `Identify`, `Similar`, `Titles`, `Changes`, `Watch`, `Watches`, `DeleteWatch`, `VerifyWebhookSignature`, `RequestKey`)
-- **Built-in agent tools** (`github.com/wikivectors/wikivectors-go/tools`) for OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini, plus zero-dependency **LangChainGo** tools (`github.com/wikivectors/wikivectors-go/langchaingo`)
+- **Built-in agent tools** (`github.com/wikivectors/wikivectors-go/tools`) for OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini, zero-dependency **LangChainGo** tools (`github.com/wikivectors/wikivectors-go/langchaingo`), and a separate **Google ADK for Go** submodule (`github.com/wikivectors/wikivectors-go/adk`)
 - **Safe automatic retries** on transient `rate_limited`, `search_unavailable`, `unavailable` (502/503), and `cannot_connect` errors (calls that never ran, so never double-charged)
 - **Free tier:** 1,000 searches a month, no card ([get a key](https://wikivectors.com/account)), then $2 per 1,000 prepaid
 
@@ -180,6 +180,38 @@ answer, err := chains.Run(ctx, executor, "Who won the 2026 FIFA World Cup?")
 ```
 
 Runnable LangChainGo example (OpenAI, Ollama, Groq, OpenRouter): [go-langchaingo-agent](https://github.com/wikivectors/examples/tree/main/go-langchaingo-agent).
+
+## Google ADK for Go tools and toolset
+
+`github.com/wikivectors/wikivectors-go/adk` (`adk/v0.1.0+`, separate Go submodule so the core client stays zero-dependency on Go 1.22+) provides a Google ADK `tool.Toolset` and all five Wikipedia `tool.Tool` functions for [`google.golang.org/adk/v2`](https://github.com/google/adk-go):
+
+```bash
+go get github.com/wikivectors/wikivectors-go/adk
+```
+
+```go
+import (
+	wikivectors "github.com/wikivectors/wikivectors-go"
+	wvadk "github.com/wikivectors/wikivectors-go/adk"
+	"google.golang.org/adk/v2/agent/llmagent"
+	"google.golang.org/adk/v2/model/gemini"
+	"google.golang.org/adk/v2/tool"
+	"google.golang.org/genai"
+)
+
+wv, err := wikivectors.New("") // reads WIKIVECTORS_KEY
+ts, err := wvadk.NewToolset(wv, wvadk.WithLimit(3))
+llm, err := gemini.NewModel(ctx, "gemini-2.5-flash", &genai.ClientConfig{APIKey: geminiKey})
+agent, err := llmagent.New(llmagent.Config{
+	Name:     "wiki_researcher",
+	Model:    llm,
+	Toolsets: []tool.Toolset{ts},
+})
+```
+
+You can also pass individual tools (`wvadk.NewTools`, `wvadk.NewSearchTool`, `wvadk.NewPagesTool`, `wvadk.NewAnswerTool`, `wvadk.NewChecksTool`, `wvadk.NewFactsTool`), filter with `wvadk.WithOnly(...)`, or enable ADK human-in-the-loop approval with `wvadk.WithRequireConfirmation(true)`.
+
+Runnable Google ADK for Go example (Gemini natively, or OpenAI, Ollama, Groq, OpenRouter via `openaimodel`): [go-google-adk-agent](https://github.com/wikivectors/examples/tree/main/go-google-adk-agent).
 
 ## Errors, retries, and quota
 
