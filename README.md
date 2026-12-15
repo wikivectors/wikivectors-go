@@ -19,7 +19,7 @@ go get github.com/wikivectors/wikivectors-go
 Set your API key in the environment:
 
 ```bash
-export WIKIVECTORS_KEY=wv_live_...
+export WIKIVECTORS_KEY=wv_live_...  # WIKIVECTORS_API_KEY is also accepted
 ```
 
 ## Quick start

@@ -458,6 +458,7 @@ func TestCallValidationAndAPIErrors(t *testing.T) {
 
 func TestNewNilClientReadsEnv(t *testing.T) {
 	t.Setenv("WIKIVECTORS_KEY", "")
+	t.Setenv("WIKIVECTORS_API_KEY", "")
 	if _, err := tools.New(nil); err == nil {
 		t.Fatalf("expected error when WIKIVECTORS_KEY is empty")
 	}

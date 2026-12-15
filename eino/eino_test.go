@@ -600,6 +600,7 @@ func TestToolsInToolsNodeAndReactAgent(t *testing.T) {
 
 func TestNilClientEnvAndConcurrency(t *testing.T) {
 	t.Setenv("WIKIVECTORS_KEY", "")
+	t.Setenv("WIKIVECTORS_API_KEY", "")
 	if _, err := wveino.NewRetriever(nil); err == nil {
 		t.Fatal("expected error when client is nil and WIKIVECTORS_KEY is empty")
 	}

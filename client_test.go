@@ -38,11 +38,11 @@ func newTestServer(t *testing.T, h http.HandlerFunc) (*httptest.Server, *wikivec
 
 func TestNewKeyHandling(t *testing.T) {
 	t.Setenv("WIKIVECTORS_KEY", "")
+	t.Setenv("WIKIVECTORS_API_KEY", "")
 	if _, err := wikivectors.New(""); err == nil {
 		t.Fatal("expected error when no key is provided or in env")
 	}
 
-	t.Setenv("WIKIVECTORS_KEY", `  "Bearer wv_live_from_env"  `)
 	var gotAuth string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotAuth = r.Header.Get("Authorization")
@@ -51,6 +51,7 @@ func TestNewKeyHandling(t *testing.T) {
 	}))
 	defer srv.Close()
 
+	t.Setenv("WIKIVECTORS_KEY", `  "Bearer wv_live_from_env"  `)
 	c, err := wikivectors.New("", wikivectors.WithBaseURL(srv.URL))
 	if err != nil {
 		t.Fatalf("New from env: %v", err)
@@ -60,6 +61,45 @@ func TestNewKeyHandling(t *testing.T) {
 	}
 	if gotAuth != "Bearer wv_live_from_env" {
 		t.Fatalf("Authorization = %q, want %q", gotAuth, "Bearer wv_live_from_env")
+	}
+
+	// Fallback to WIKIVECTORS_API_KEY when WIKIVECTORS_KEY is empty.
+	t.Setenv("WIKIVECTORS_KEY", "")
+	t.Setenv("WIKIVECTORS_API_KEY", ` 'Bearer wv_live_alias' `)
+	c, err = wikivectors.New("", wikivectors.WithBaseURL(srv.URL))
+	if err != nil {
+		t.Fatalf("New from WIKIVECTORS_API_KEY: %v", err)
+	}
+	if _, err := c.Search(context.Background(), "aurora", nil); err != nil {
+		t.Fatalf("Search alias: %v", err)
+	}
+	if gotAuth != "Bearer wv_live_alias" {
+		t.Fatalf("Authorization alias = %q, want %q", gotAuth, "Bearer wv_live_alias")
+	}
+
+	// WIKIVECTORS_KEY takes precedence over WIKIVECTORS_API_KEY.
+	t.Setenv("WIKIVECTORS_KEY", "wv_live_primary")
+	c, err = wikivectors.New("", wikivectors.WithBaseURL(srv.URL))
+	if err != nil {
+		t.Fatalf("New precedence: %v", err)
+	}
+	if _, err := c.Search(context.Background(), "aurora", nil); err != nil {
+		t.Fatalf("Search primary: %v", err)
+	}
+	if gotAuth != "Bearer wv_live_primary" {
+		t.Fatalf("Authorization primary = %q, want %q", gotAuth, "Bearer wv_live_primary")
+	}
+
+	// Explicit apiKey takes precedence over both env vars.
+	c, err = wikivectors.New("wv_live_explicit", wikivectors.WithBaseURL(srv.URL))
+	if err != nil {
+		t.Fatalf("New explicit: %v", err)
+	}
+	if _, err := c.Search(context.Background(), "aurora", nil); err != nil {
+		t.Fatalf("Search explicit: %v", err)
+	}
+	if gotAuth != "Bearer wv_live_explicit" {
+		t.Fatalf("Authorization explicit = %q, want %q", gotAuth, "Bearer wv_live_explicit")
 	}
 }
 

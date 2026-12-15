@@ -111,6 +111,7 @@ func TestNewToolsetAndOptions(t *testing.T) {
 
 	// Nil client without WIKIVECTORS_KEY must fail cleanly.
 	t.Setenv("WIKIVECTORS_KEY", "")
+	t.Setenv("WIKIVECTORS_API_KEY", "")
 	if _, err := wvadk.NewToolset(nil); err == nil {
 		t.Fatalf("expected error with nil client and empty WIKIVECTORS_KEY")
 	}

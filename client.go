@@ -108,15 +108,18 @@ func WithSleep(fn func(context.Context, time.Duration) error) Option {
 }
 
 // New creates a WikiVectors API client. If apiKey is empty, New reads
-// WIKIVECTORS_KEY from the environment. Surrounding quotes and a leading
-// "Bearer " prefix are trimmed automatically.
+// WIKIVECTORS_KEY (or WIKIVECTORS_API_KEY as an alias) from the environment.
+// Surrounding quotes and a leading "Bearer " prefix are trimmed automatically.
 func New(apiKey string, opts ...Option) (*Client, error) {
-	if apiKey == "" {
-		apiKey = os.Getenv("WIKIVECTORS_KEY")
-	}
 	apiKey = cleanAPIKey(apiKey)
 	if apiKey == "" {
-		return nil, errors.New("wikivectors: pass apiKey or set WIKIVECTORS_KEY (get a free key at https://wikivectors.com/account)")
+		apiKey = cleanAPIKey(os.Getenv("WIKIVECTORS_KEY"))
+	}
+	if apiKey == "" {
+		apiKey = cleanAPIKey(os.Getenv("WIKIVECTORS_API_KEY"))
+	}
+	if apiKey == "" {
+		return nil, errors.New("wikivectors: pass apiKey or set WIKIVECTORS_KEY (or WIKIVECTORS_API_KEY) (get a free key at https://wikivectors.com/account)")
 	}
 	c := &Client{
 		apiKey:     apiKey,
