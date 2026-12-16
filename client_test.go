@@ -158,6 +158,12 @@ func TestSearchAndQuotaHeaders(t *testing.T) {
 	if gotBody["query"] != "what causes the northern lights" || gotBody["limit"] != float64(3) || gotBody["min_match"] != 0.5 || gotBody["max_age_days"] != float64(365) {
 		t.Fatalf("unexpected request body: %#v", gotBody)
 	}
+	if _, has := gotBody["rerank"]; has {
+		t.Fatalf("rerank should be omitted when nil: %#v", gotBody)
+	}
+	if _, has := gotBody["one_per_page"]; has {
+		t.Fatalf("one_per_page should be omitted when false: %#v", gotBody)
+	}
 	if len(res.Results) != 1 || res.Results[0].Title != "Aurora" || res.Results[0].RevisionID != 1382287719 {
 		t.Fatalf("unexpected results: %#v", res.Results)
 	}
@@ -170,6 +176,30 @@ func TestSearchAndQuotaHeaders(t *testing.T) {
 	q := c.LastQuota()
 	if !q.HasQuota || q.Limit != 1000 || q.Remaining != 995 || q.CreditsRemaining != 5000 || q.Reset.Unix() != 1798761600 {
 		t.Fatalf("unexpected quota: %#v", q)
+	}
+}
+
+func TestSearchRerankAndOnePerPage(t *testing.T) {
+	var gotBody map[string]any
+	_, c := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&gotBody)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"results":[],"mode":"hybrid","request_id":"req_opt"}`))
+	})
+
+	rerank := false
+	if _, err := c.Search(context.Background(), "capital of Australia", &wikivectors.SearchOptions{
+		Limit:      5,
+		Rerank:     &rerank,
+		OnePerPage: true,
+	}); err != nil {
+		t.Fatalf("Search: %v", err)
+	}
+	if gotBody["rerank"] != false {
+		t.Fatalf("rerank = %#v, want false", gotBody["rerank"])
+	}
+	if gotBody["one_per_page"] != true {
+		t.Fatalf("one_per_page = %#v, want true", gotBody["one_per_page"])
 	}
 }
 

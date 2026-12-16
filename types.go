@@ -83,6 +83,10 @@ type SearchOptions struct {
 	MinMatch *float64
 	// MaxAgeDays keeps only results from pages edited in the last N days (1-36500).
 	MaxAgeDays int
+	// Rerank controls neural reranking (nil/true runs reranking; false returns hybrid results faster with Match=nil).
+	Rerank *bool
+	// OnePerPage keeps only the highest-ranked passage per Wikipedia page (up to Limit distinct pages).
+	OnePerPage bool
 }
 
 // SearchResponse is returned by Client.Search.

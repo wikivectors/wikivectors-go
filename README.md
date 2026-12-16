@@ -43,7 +43,7 @@ func main() {
 
 	ctx := context.Background()
 
-	// Hybrid keyword + vector search
+	// Hybrid keyword + vector search (optional SearchOptions: Limit, MinMatch, MaxAgeDays, Rerank, OnePerPage)
 	res, err := wv.Search(ctx, "who won the 2026 FIFA World Cup", &wikivectors.SearchOptions{Limit: 3})
 	if err != nil {
 		log.Fatal(err)

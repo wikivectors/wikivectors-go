@@ -30,7 +30,7 @@ import (
 
 const (
 	// Version is the SDK version sent in the User-Agent header.
-	Version = "0.2.0"
+	Version = "0.5.0"
 	// DefaultBaseURL is the production WikiVectors API origin.
 	DefaultBaseURL = "https://wikivectors.com"
 	// DefaultTimeout is the default per-request timeout.
@@ -159,6 +159,12 @@ func (c *Client) Search(ctx context.Context, query string, opts *SearchOptions) 
 		}
 		if opts.MaxAgeDays > 0 {
 			body["max_age_days"] = opts.MaxAgeDays
+		}
+		if opts.Rerank != nil {
+			body["rerank"] = *opts.Rerank
+		}
+		if opts.OnePerPage {
+			body["one_per_page"] = true
 		}
 	}
 	var out SearchResponse
