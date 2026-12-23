@@ -8,7 +8,7 @@ Search current English Wikipedia by meaning, get short cited answers, fact-check
 - **Full API coverage** (`Search`, `Answer`, `Checks`, `Pages`, `Page`, `Facts`, `Tables`, `TableCSV`, `Identify`, `Similar`, `Titles`, `Changes`, `Watch`, `Watches`, `DeleteWatch`, `VerifyWebhookSignature`, `RequestKey`)
 - **Built-in agent tools** (`github.com/wikivectors/wikivectors-go/tools`) for OpenAI Chat Completions, OpenAI Responses, Anthropic Messages, and Google Gemini, zero-dependency **LangChainGo** tools (`github.com/wikivectors/wikivectors-go/langchaingo`), and separate Go submodules for **Google ADK for Go** (`github.com/wikivectors/wikivectors-go/adk`), **CloudWeGo Eino** (`github.com/wikivectors/wikivectors-go/eino`), and **Firebase Genkit for Go** (`github.com/wikivectors/wikivectors-go/genkit`)
 - **Safe automatic retries** on transient `rate_limited`, `search_unavailable`, `unavailable` (502/503), and `cannot_connect` errors (calls that never ran, so never double-charged)
-- **Free tier:** 1,000 searches a month, no card ([get a key](https://wikivectors.com/account)), then $2 per 1,000 prepaid
+- **Free tier:** 1,000 searches a month, no card ([get a key](https://wikivectors.com/account)), then $1 per 1,000 prepaid
 
 ## Install
 
@@ -43,7 +43,7 @@ func main() {
 
 	ctx := context.Background()
 
-	// Hybrid keyword + vector search (optional SearchOptions: Limit, MinMatch, MaxAgeDays, Rerank, OnePerPage)
+	// Hybrid keyword + vector search (optional SearchOptions: Limit, MinMatch, MaxAgeDays, Rerank, OnePerPage, Deep, MaxChars)
 	res, err := wv.Search(ctx, "who won the 2026 FIFA World Cup", &wikivectors.SearchOptions{Limit: 3})
 	if err != nil {
 		log.Fatal(err)
