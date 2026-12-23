@@ -87,6 +87,10 @@ type SearchOptions struct {
 	Rerank *bool
 	// OnePerPage keeps only the highest-ranked passage per Wikipedia page (up to Limit distinct pages).
 	OnePerPage bool
+	// Deep controls the deep full-page prose scan and full global extras FTS (nil/true enabled; false for fast mode).
+	Deep *bool
+	// MaxChars optionally caps total passage text returned across results (200-50000 Unicode characters).
+	MaxChars int
 }
 
 // SearchResponse is returned by Client.Search.
