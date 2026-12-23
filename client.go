@@ -166,6 +166,12 @@ func (c *Client) Search(ctx context.Context, query string, opts *SearchOptions) 
 		if opts.OnePerPage {
 			body["one_per_page"] = true
 		}
+		if opts.Deep != nil {
+			body["deep"] = *opts.Deep
+		}
+		if opts.MaxChars > 0 {
+			body["max_chars"] = opts.MaxChars
+		}
 	}
 	var out SearchResponse
 	if err := c.doJSON(ctx, http.MethodPost, "/v1/search", nil, body, c.timeout, &out); err != nil {
