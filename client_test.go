@@ -203,6 +203,30 @@ func TestSearchRerankAndOnePerPage(t *testing.T) {
 	}
 }
 
+func TestSearchDeepAndMaxChars(t *testing.T) {
+	var gotBody map[string]any
+	_, c := newTestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		_ = json.NewDecoder(r.Body).Decode(&gotBody)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"results":[],"mode":"hybrid","request_id":"req_opt"}`))
+	})
+
+	deep := false
+	if _, err := c.Search(context.Background(), "capital of Australia", &wikivectors.SearchOptions{
+		Limit:    5,
+		Deep:     &deep,
+		MaxChars: 1200,
+	}); err != nil {
+		t.Fatalf("Search: %v", err)
+	}
+	if gotBody["deep"] != false {
+		t.Fatalf("deep = %#v, want false", gotBody["deep"])
+	}
+	if gotBody["max_chars"] != float64(1200) {
+		t.Fatalf("max_chars = %#v, want 1200", gotBody["max_chars"])
+	}
+}
+
 func TestAnswerAndChecks(t *testing.T) {
 	t.Run("answer", func(t *testing.T) {
 		var gotBody map[string]any
